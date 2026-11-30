@@ -114,6 +114,13 @@ const EventSchema = new Schema(
         // points at now.
         boothToken: { type: String, default: null },
         boothLabel: { type: String, default: null },
+        // The check-in terminal behind the tag or Bluetooth signal, when
+        // there was one. Lets the terminal's screen greet who just came in.
+        terminalId: {
+          type: Schema.Types.ObjectId,
+          ref: "Terminal",
+          default: null,
+        },
       },
     ],
     // Armed NFC check-in tags. One entry per physical tag, because a front
@@ -131,6 +138,14 @@ const EventSchema = new Schema(
         armedBy: {
           type: Schema.Types.ObjectId,
           ref: "Member",
+          default: null,
+        },
+        // Set when the tag is the sticker on a check-in terminal. Those
+        // booths are minted and rotated by the terminal routes, not by an
+        // officer, and are left out of the tag list on the setup screen.
+        terminalId: {
+          type: Schema.Types.ObjectId,
+          ref: "Terminal",
           default: null,
         },
       },

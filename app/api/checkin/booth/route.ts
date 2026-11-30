@@ -9,15 +9,14 @@
 // in the whole chapter.
 import { NextResponse } from "next/server";
 import { apiErrorResponse } from "@/lib/apiError";
-import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import Event from "@/lib/models/Event";
 import logger from "@/lib/logger";
 import { getMemberByClerk } from "@/lib/checkinAuth";
-import { AUTO_COMPLETE_GRACE_MS } from "@/lib/eventLifecycle";
-
-/** How early a tag starts working, for the queue that forms before the door. */
-const EARLY_WINDOW_MS = 30 * 60 * 1000;
+import Terminal from "@/lib/models/Terminal";
+import { canonicalCheckInSource } from "@/lib/checkinSource";
+import { selfCheckIn } from "@/lib/events/selfCheckIn";
+import { verifyBluetoothCode } from "@/lib/terminals";
 
 /**
  * Crude per-member throttle.
@@ -59,7 +58,7 @@ export async function POST(req: Request) {
   try {
     const actor = await getMemberByClerk(req);
 
-    const { token } = await req.json();
+    const { token, proximity } = await req.json();
     if (!token || typeof token !== "string") {
       return NextResponse.json({ error: "token is required" }, { status: 400 });
     }
@@ -89,84 +88,48 @@ export async function POST(req: Request) {
       (entry: any) => entry.token === token
     );
 
-    if (event.status !== "ongoing") {
-      return NextResponse.json(
-        { error: "This event isn't accepting check-ins.", reason: "not-open" },
-        { status: 400 }
-      );
+    // The sticker on a check-in terminal. When the terminal is set to need
+    // Bluetooth, the tap only counts alongside the code the terminal is
+    // broadcasting, so a photo of the link is no use away from the door.
+    let terminal: any = null;
+    if (booth?.terminalId) {
+      terminal = await Terminal.findOne({ _id: booth.terminalId }).lean<any>();
+      if (terminal?.requireBluetooth) {
+        const proof = typeof proximity?.code === "string" ? proximity.code : "";
+        const sameTerminal = Number(proximity?.terminal) === terminal.beaconMajor;
+        if (!sameTerminal || !verifyBluetoothCode(terminal, proof)) {
+          return NextResponse.json(
+            {
+              error: "Turn on Bluetooth for Theta Tau and tap again.",
+              reason: "needs-bluetooth",
+            },
+            { status: 400 }
+          );
+        }
+      }
     }
 
-    // Belt and braces behind the status check: the sweep that auto-completes
-    // stale events runs on a timer, so there is a window where a finished
-    // event is still `ongoing`.
-    const now = Date.now();
-    const opensAt = new Date(event.startTime).getTime() - EARLY_WINDOW_MS;
-    const closesAt = new Date(event.endTime).getTime() + AUTO_COMPLETE_GRACE_MS;
-    if (now < opensAt) {
-      return NextResponse.json(
-        { error: "Check-in for this event hasn't opened yet.", reason: "too-early" },
-        { status: 400 }
-      );
-    }
-    if (now > closesAt) {
-      return NextResponse.json(
-        { error: "Check-in for this event has closed.", reason: "too-late" },
-        { status: 400 }
-      );
-    }
+    const result = await selfCheckIn({
+      event,
+      actor,
+      source: canonicalCheckInSource("nfc"),
+      boothToken: token,
+      boothLabel: booth?.label || null,
+      terminalId: terminal?._id || null,
+      extra: { booth: { label: booth?.label || "" } },
+    });
 
-    if (actor.status && actor.status !== "Active") {
-      return NextResponse.json(
-        { error: "Your membership isn't active for check-in.", reason: "inactive" },
-        { status: 403 }
-      );
-    }
-
-    if (event.attendees && !Array.isArray(event.attendees)) {
-      await Event.collection.updateOne(
-        { _id: event._id },
-        { $set: { attendees: [] } }
-      );
-    }
-
-    const memberId = new mongoose.Types.ObjectId(actor._id);
-    const update = await Event.collection.updateOne(
-      { _id: event._id, "attendees.memberId": { $ne: memberId } },
-      {
-        $push: {
-          attendees: {
-            memberId,
-            checkedInAt: new Date(),
-            source: "NFC",
-            scannerMemberId: null,
-            boothToken: token,
-            boothLabel: booth?.label || null,
-          },
+    if (result.body.status === "checked-in") {
+      logger.info(
+        {
+          eventId: event._id,
+          memberId: actor._id?.toString(),
+          booth: booth?.label,
         },
-      } as any
-    );
-
-    const payload = {
-      event: { id: event._id.toString(), name: event.name },
-      booth: { label: booth?.label || "" },
-    };
-
-    if (update.matchedCount === 0) {
-      return NextResponse.json(
-        { status: "already-checked-in", ...payload },
-        { status: 200 }
+        "Checked in member via NFC booth"
       );
     }
-
-    logger.info(
-      {
-        eventId: event._id,
-        memberId: actor._id?.toString(),
-        booth: booth?.label,
-      },
-      "Checked in member via NFC booth"
-    );
-    return NextResponse.json({ status: "checked-in", ...payload }, { status: 200 });
+    return NextResponse.json(result.body, { status: result.status });
   } catch (err: any) {
     logger.error({ err }, "Failed NFC booth check-in");
     return apiErrorResponse(err);

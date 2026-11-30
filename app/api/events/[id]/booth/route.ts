@@ -43,7 +43,12 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     const loaded = await loadForOfficer(req, params.id);
     if (loaded.error) return loaded.error;
 
-    const booths = (loaded.event!.checkInBooths || []).map(serializeBooth);
+    // Terminal stickers are listed under Terminals, not here: they are minted
+    // and rotated by the terminal itself, and listing every rotation as a
+    // tag would only be noise.
+    const booths = (loaded.event!.checkInBooths || [])
+      .filter((booth: any) => !booth.terminalId)
+      .map(serializeBooth);
     return NextResponse.json({ booths, status: loaded.event!.status }, { status: 200 });
   } catch (err: any) {
     logger.error({ err }, "Failed to list check-in booths");
@@ -72,7 +77,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       // Body is optional — a tag with no name is still a working tag.
     }
     if (!label) {
-      label = `Tag ${(event.checkInBooths?.length || 0) + 1}`;
+      label = `Tag ${(event.checkInBooths || []).filter((b: any) => !b.terminalId).length + 1}`;
     }
     if (label.length > 60) label = label.slice(0, 60);
 

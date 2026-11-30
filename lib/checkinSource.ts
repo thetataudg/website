@@ -14,13 +14,14 @@
  * scanner wrote for most of them.
  */
 
-export type CheckInPath = "qr" | "wallet" | "manual" | "nfc";
+export type CheckInPath = "qr" | "wallet" | "manual" | "nfc" | "bluetooth";
 
 const CANONICAL: Record<CheckInPath, string> = {
   qr: "QR",
   wallet: "Wallet",
   manual: "Manual",
   nfc: "NFC",
+  bluetooth: "Bluetooth",
 };
 
 /** The value stored on the attendance row. Routes call this, not clients. */
@@ -39,6 +40,7 @@ const LABELS: Record<string, string> = {
   manual: "Added by hand",
   officer: "Added by hand",
   nfc: "NFC tag",
+  bluetooth: "Bluetooth",
 };
 
 export function describeCheckInSource(entry: any): string {
@@ -50,7 +52,7 @@ export function describeCheckInSource(entry: any): string {
 
   // Which tag, when there was one. An event with a front door and a side
   // entrance wants its roster to say which one somebody came through.
-  if (raw.toLowerCase() === "nfc" && entry.boothLabel) {
+  if ((raw.toLowerCase() === "nfc" || raw.toLowerCase() === "bluetooth") && entry.boothLabel) {
     return `${label} · ${entry.boothLabel}`;
   }
   return label;
