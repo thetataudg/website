@@ -36,6 +36,7 @@
     "check:tasks": "esbuild scripts/check-tasks-logic.ts --bundle --platform=node --format=cjs --outfile=.tasks-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node .tasks-check.cjs; rc=$?; rm -f .tasks-check.cjs; exit $rc",
     "optimize:images": "node scripts/optimize-images.mjs",
     "check:budgets": "esbuild scripts/check-budgets-logic.ts --bundle --platform=node --format=cjs --outfile=.budgets-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node .budgets-check.cjs; rc=$?; rm -f .budgets-check.cjs; exit $rc",
+    "check:terminals": "esbuild scripts/check-terminal-codes.ts --bundle --platform=node --format=cjs --outfile=.terminals-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node .terminals-check.cjs; rc=$?; rm -f .terminals-check.cjs; exit $rc",
     "check:budgets-db": "esbuild scripts/check-budgets-db.ts --bundle --platform=node --format=cjs --outfile=.budgets-db-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node -r dotenv/config .budgets-db-check.cjs dotenv_config_path=.env; rc=$?; rm -f .budgets-db-check.cjs; exit $rc"
   },
   "dependencies": {
