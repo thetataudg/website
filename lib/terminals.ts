@@ -12,7 +12,7 @@ import mongoose from "mongoose";
 import Event from "@/lib/models/Event";
 import Terminal from "@/lib/models/Terminal";
 import { boothUrl, generateBoothToken } from "@/lib/checkinCode";
-import { AUTO_COMPLETE_GRACE_MS } from "@/lib/eventLifecycle";
+import { TERMINAL_CLOSE_GRACE_MS } from "@/lib/events/selfCheckIn";
 
 /** Seconds each Bluetooth code lasts. The Pi changes its advert this often. */
 export const BLUETOOTH_WINDOW_SECONDS = 30;
@@ -162,7 +162,7 @@ export async function authenticateTerminal(req: Request) {
 export function assignmentHasLapsed(event: any, now = Date.now()) {
   if (!event) return true;
   if (event.status === "completed" || event.status === "cancelled") return true;
-  const closesAt = new Date(event.endTime).getTime() + AUTO_COMPLETE_GRACE_MS;
+  const closesAt = new Date(event.endTime).getTime() + TERMINAL_CLOSE_GRACE_MS;
   return now > closesAt;
 }
 
@@ -272,5 +272,47 @@ export function serializeTerminal(terminal: any, eventsById?: Map<string, any>) 
           assignedAt: terminal.assignment.assignedAt || null,
         }
       : null,
+  };
+}
+
+/**
+ * How far ahead the terminal's own event picker looks. Far enough to cover
+ * the rest of an evening; not so far that next week's events crowd the list.
+ */
+export const PICKER_LOOKAHEAD_MS = 18 * 60 * 60 * 1000;
+
+/**
+ * Events a terminal may be pointed at from its own screen: not cancelled or
+ * finished, not already past their check-in window, and starting within the
+ * lookahead. Officers can still assign anything else from the app.
+ */
+export async function pickableEvents(now = Date.now()) {
+  const events = await Event.collection
+    .find(
+      {
+        status: { $in: ["scheduled", "ongoing"] },
+        startTime: { $lte: new Date(now + PICKER_LOOKAHEAD_MS) },
+        endTime: { $gte: new Date(now - TERMINAL_CLOSE_GRACE_MS) },
+      },
+      { projection: { name: 1, startTime: 1, endTime: 1, status: 1, location: 1, locationKind: 1 } }
+    )
+    .sort({ startTime: 1 })
+    .limit(12)
+    .toArray();
+  return events.filter((event: any) => !assignmentHasLapsed(event, now));
+}
+
+/** What the terminal's picker shows for one event. */
+export function serializePickableEvent(event: any, blocker: { reason: string } | null) {
+  return {
+    id: event._id.toString(),
+    name: event.name,
+    startTime: event.startTime,
+    endTime: event.endTime,
+    status: event.status,
+    location: event.locationKind === "virtual" ? "" : event.location || "",
+    closesAt: new Date(new Date(event.endTime).getTime() + TERMINAL_CLOSE_GRACE_MS),
+    open: !blocker,
+    closedReason: blocker?.reason || null,
   };
 }

@@ -11,7 +11,7 @@ import { NextResponse } from "next/server";
 import { apiErrorResponse } from "@/lib/apiError";
 import { getMemberByClerk } from "@/lib/checkinAuth";
 import { connectDB } from "@/lib/db";
-import { selfCheckInBlocker } from "@/lib/events/selfCheckIn";
+import { TERMINAL_CLOSE_GRACE_MS, selfCheckInBlocker } from "@/lib/events/selfCheckIn";
 import logger from "@/lib/logger";
 import Event from "@/lib/models/Event";
 import Terminal from "@/lib/models/Terminal";
@@ -49,7 +49,7 @@ export async function GET(req: Request) {
       {
         terminals: terminals.map((t) => {
           const event = t.assignment?.eventId ? byId.get(t.assignment.eventId.toString()) : null;
-          const open = !!event && !selfCheckInBlocker(event);
+          const open = !!event && !selfCheckInBlocker(event, Date.now(), TERMINAL_CLOSE_GRACE_MS);
           const checkedIn =
             !!event &&
             Array.isArray(event.attendees) &&

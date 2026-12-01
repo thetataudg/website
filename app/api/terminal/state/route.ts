@@ -7,7 +7,8 @@
 import { NextResponse } from "next/server";
 import { apiErrorResponse } from "@/lib/apiError";
 import { connectDB } from "@/lib/db";
-import { selfCheckInBlocker } from "@/lib/events/selfCheckIn";
+import { TERMINAL_CLOSE_GRACE_MS, selfCheckInBlocker } from "@/lib/events/selfCheckIn";
+import { maybePresignUrl } from "@/lib/garage";
 import logger from "@/lib/logger";
 import Event from "@/lib/models/Event";
 import Member from "@/lib/models/Member";
@@ -21,6 +22,8 @@ import {
   clearAssignment,
   currentTagUrl,
   idleTagUrl,
+  pickableEvents,
+  serializePickableEvent,
 } from "@/lib/terminals";
 
 const POLL_SECONDS = 3;
@@ -49,6 +52,12 @@ export async function GET(req: Request) {
       },
     };
 
+    // Today's events, so someone at the terminal can start check-in for one
+    // from its own screen (`/api/terminal/assign`).
+    const events = (await pickableEvents(now)).map((candidate: any) =>
+      serializePickableEvent(candidate, selfCheckInBlocker(candidate, now, TERMINAL_CLOSE_GRACE_MS))
+    );
+
     let event: any = null;
     const eventId = terminal.assignment?.eventId;
     if (eventId) {
@@ -63,6 +72,7 @@ export async function GET(req: Request) {
       return NextResponse.json(
         {
           ...base,
+          events,
           event: null,
           tag: { url: idleTagUrl(), rotatesAt: null },
           beacon: { active: false },
@@ -73,7 +83,7 @@ export async function GET(req: Request) {
     }
 
     const tag = await currentTagUrl({ ...terminal, assignment: terminal.assignment }, event, now);
-    const blocker = selfCheckInBlocker(event, now);
+    const blocker = selfCheckInBlocker(event, now, TERMINAL_CLOSE_GRACE_MS);
 
     // Who came in through this terminal since the Pi last asked. Capped at a
     // minute back so a Pi that was offline doesn't replay a whole meeting.
@@ -82,35 +92,62 @@ export async function GET(req: Request) {
       sinceParam ? new Date(sinceParam).getTime() || 0 : 0,
       now - 60_000
     );
-    const recent = (Array.isArray(event.attendees) ? event.attendees : [])
+    const terminalAttendees = (Array.isArray(event.attendees) ? event.attendees : [])
       .filter(
         (a: any) =>
           a.terminalId &&
           a.terminalId.toString() === terminal._id.toString() &&
-          new Date(a.checkedInAt).getTime() > sinceMs
+          Number.isFinite(new Date(a.checkedInAt).getTime())
       )
       .sort(
         (a: any, b: any) =>
           new Date(a.checkedInAt).getTime() - new Date(b.checkedInAt).getTime()
       );
-    const members = recent.length
-      ? await Member.find({ _id: { $in: recent.map((a: any) => a.memberId) } })
-          .select("fName")
+    const welcomes = terminalAttendees.filter(
+      (a: any) => new Date(a.checkedInAt).getTime() > sinceMs
+    );
+    const recentArrivals = terminalAttendees.slice(-6).reverse();
+    const memberIds = Array.from(
+      new Set(
+        [...welcomes, ...recentArrivals].map((attendee: any) =>
+          attendee.memberId.toString()
+        )
+      )
+    );
+    const members = memberIds.length
+      ? await Member.find({ _id: { $in: memberIds } })
+          .select("fName lName profilePicUrl")
           .lean<any[]>()
       : [];
-    const names = new Map(members.map((m) => [m._id.toString(), m.fName]));
+    const people = new Map(
+      await Promise.all(
+        members.map(async (member) => [
+          member._id.toString(),
+          {
+            firstName: member.fName,
+            name: [member.fName, member.lName].filter(Boolean).join(" "),
+            avatarUrl: (await maybePresignUrl(member.profilePicUrl)) || "",
+          },
+        ] as const)
+      )
+    );
 
     const attendeeCount = Array.isArray(event.attendees) ? event.attendees.length : 0;
 
     return NextResponse.json(
       {
         ...base,
+        events,
         event: {
           id: event._id.toString(),
           name: event.name,
           startTime: event.startTime,
           endTime: event.endTime,
           status: event.status,
+          location: event.locationKind === "virtual" ? "" : event.location || "",
+          // When check-in stops: the screen counts down to this once the
+          // event's end time has passed.
+          closesAt: new Date(new Date(event.endTime).getTime() + TERMINAL_CLOSE_GRACE_MS),
           open: !blocker,
           closedReason: blocker?.reason || null,
           attendeeCount,
@@ -119,10 +156,24 @@ export async function GET(req: Request) {
         // The iBeacon is what wakes members' phones for the "check in"
         // notification, so it is only on while a check-in would succeed.
         beacon: { active: !blocker },
-        welcomes: recent.map((a: any) => ({
-          name: names.get(a.memberId.toString()) || "Brother",
-          at: a.checkedInAt,
-        })),
+        welcomes: welcomes.map((a: any) => {
+          const person = people.get(a.memberId.toString());
+          return {
+            name: person?.name || "Brother",
+            firstName: person?.firstName || "Brother",
+            avatarUrl: person?.avatarUrl || "",
+            at: a.checkedInAt,
+          };
+        }),
+        recentArrivals: recentArrivals.map((a: any) => {
+          const person = people.get(a.memberId.toString());
+          return {
+            name: person?.name || "Brother",
+            firstName: person?.firstName || "Brother",
+            avatarUrl: person?.avatarUrl || "",
+            at: a.checkedInAt,
+          };
+        }),
       },
       { status: 200 }
     );

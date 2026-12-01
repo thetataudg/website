@@ -18,6 +18,14 @@ import { AUTO_COMPLETE_GRACE_MS } from "@/lib/eventLifecycle";
 /** How early a door starts working, for the queue that forms before it. */
 export const EARLY_WINDOW_MS = 30 * 60 * 1000;
 
+/**
+ * How long after an event's end a check-in terminal keeps taking check-ins.
+ * Tighter than the general two-hour grace, which exists for the lifecycle
+ * sweep: a terminal at the door counts down and closes half an hour after the
+ * event ends.
+ */
+export const TERMINAL_CLOSE_GRACE_MS = 30 * 60 * 1000;
+
 export type SelfCheckInResult = {
   status: number;
   body: Record<string, unknown>;
@@ -26,7 +34,8 @@ export type SelfCheckInResult = {
 /** Why an event can't take a self check-in right now, or null if it can. */
 export function selfCheckInBlocker(
   event: any,
-  now = Date.now()
+  now = Date.now(),
+  graceMs = AUTO_COMPLETE_GRACE_MS
 ): { error: string; reason: string } | null {
   if (event.status !== "ongoing") {
     return { error: "This event isn't accepting check-ins.", reason: "not-open" };
@@ -35,7 +44,7 @@ export function selfCheckInBlocker(
   // stale events runs on a timer, so there is a window where a finished event
   // is still `ongoing`.
   const opensAt = new Date(event.startTime).getTime() - EARLY_WINDOW_MS;
-  const closesAt = new Date(event.endTime).getTime() + AUTO_COMPLETE_GRACE_MS;
+  const closesAt = new Date(event.endTime).getTime() + graceMs;
   if (now < opensAt) {
     return {
       error: "Check-in for this event hasn't opened yet.",
@@ -57,10 +66,12 @@ export async function selfCheckIn(opts: {
   terminalId?: mongoose.Types.ObjectId | null;
   /** Extra fields for the success body (`booth`, `terminal`). */
   extra?: Record<string, unknown>;
+  /** How long after the end check-ins are still taken. */
+  graceMs?: number;
 }): Promise<SelfCheckInResult> {
   const { event, actor } = opts;
 
-  const blocker = selfCheckInBlocker(event);
+  const blocker = selfCheckInBlocker(event, Date.now(), opts.graceMs);
   if (blocker) return { status: 400, body: blocker };
 
   if (actor.status && actor.status !== "Active") {

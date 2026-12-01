@@ -15,7 +15,7 @@ import logger from "@/lib/logger";
 import { getMemberByClerk } from "@/lib/checkinAuth";
 import Terminal from "@/lib/models/Terminal";
 import { canonicalCheckInSource } from "@/lib/checkinSource";
-import { selfCheckIn } from "@/lib/events/selfCheckIn";
+import { TERMINAL_CLOSE_GRACE_MS, selfCheckIn } from "@/lib/events/selfCheckIn";
 import { verifyBluetoothCode } from "@/lib/terminals";
 
 /**
@@ -116,6 +116,9 @@ export async function POST(req: Request) {
       boothToken: token,
       boothLabel: booth?.label || null,
       terminalId: terminal?._id || null,
+      // A terminal's sticker closes with the terminal, 30 minutes after the
+      // end; ordinary tags keep the general grace.
+      graceMs: terminal ? TERMINAL_CLOSE_GRACE_MS : undefined,
       extra: { booth: { label: booth?.label || "" } },
     });
 
