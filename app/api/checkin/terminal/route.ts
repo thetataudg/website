@@ -9,7 +9,7 @@ import { apiErrorResponse } from "@/lib/apiError";
 import { getMemberByClerk } from "@/lib/checkinAuth";
 import { canonicalCheckInSource } from "@/lib/checkinSource";
 import { connectDB } from "@/lib/db";
-import { selfCheckIn } from "@/lib/events/selfCheckIn";
+import { TERMINAL_CLOSE_GRACE_MS, selfCheckIn } from "@/lib/events/selfCheckIn";
 import logger from "@/lib/logger";
 import Event from "@/lib/models/Event";
 import Terminal from "@/lib/models/Terminal";
@@ -65,6 +65,7 @@ export async function POST(req: Request) {
       source: canonicalCheckInSource("bluetooth"),
       boothLabel: terminal.name || null,
       terminalId: terminal._id,
+      graceMs: TERMINAL_CLOSE_GRACE_MS,
       extra: { terminal: { name: terminal.name || "" } },
     });
 
