@@ -1,0 +1,12 @@
+Block interaction sounds are Minecraft assets copyrighted by Mojang Studios
+and used under the Minecraft Usage Guidelines.
+
+Break, place, mining-hit, glass, and explosion variants follow Mojang's
+assets/minecraft/sounds.json mappings and are frozen from the public mcmeta
+asset mirror. Door open/close and fuse are the recordings published in the
+Minecraft Wiki block-sounds category. Exact download logic and paths are in
+scripts/sync-minecraft-block-sounds.mjs.
+
+https://minecraft.wiki/w/Category:Block_sounds
+https://github.com/misode/mcmeta/tree/assets/assets/minecraft/sounds
+https://www.minecraft.net/usage-guidelines

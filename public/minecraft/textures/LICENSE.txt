@@ -1,0 +1,10 @@
+Block and item textures are Minecraft assets sourced from Minecraft Wiki and
+are copyrighted by Mojang Studios. They are used under the Minecraft Usage
+Guidelines. Exact source filenames are recorded in
+scripts/minecraft-texture-sources.json and
+scripts/minecraft-item-texture-sources.json.
+
+Catalog: https://minecraft.wiki/w/Category:Block_textures
+Item files: https://minecraft.wiki/w/Category:Item_sprites
+Vanilla asset mirror: https://github.com/misode/mcmeta/tree/assets
+Usage guidelines: https://www.minecraft.net/usage-guidelines

@@ -62,3 +62,7 @@ calendar.json
 
 # Rendered previews from npm run clerk:emails
 .clerk-email-preview/
+
+# local build checks and pasted media
+/.next-*/
+/.media/

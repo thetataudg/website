@@ -107,12 +107,11 @@ export async function GET(req: Request) {
       (a: any) => new Date(a.checkedInAt).getTime() > sinceMs
     );
     const recentArrivals = terminalAttendees.slice(-6).reverse();
+    // The screen shows only four recent faces in its quiet default view, but
+    // its attendance drawer can show everyone checked in through this
+    // terminal. Resolve the whole terminal-scoped list in this same poll.
     const memberIds = Array.from(
-      new Set(
-        [...welcomes, ...recentArrivals].map((attendee: any) =>
-          attendee.memberId.toString()
-        )
-      )
+      new Set(terminalAttendees.map((attendee: any) => attendee.memberId.toString()))
     );
     const members = memberIds.length
       ? await Member.find({ _id: { $in: memberIds } })
@@ -166,6 +165,15 @@ export async function GET(req: Request) {
           };
         }),
         recentArrivals: recentArrivals.map((a: any) => {
+          const person = people.get(a.memberId.toString());
+          return {
+            name: person?.name || "Brother",
+            firstName: person?.firstName || "Brother",
+            avatarUrl: person?.avatarUrl || "",
+            at: a.checkedInAt,
+          };
+        }),
+        attendees: terminalAttendees.slice().reverse().map((a: any) => {
           const person = people.get(a.memberId.toString());
           return {
             name: person?.name || "Brother",

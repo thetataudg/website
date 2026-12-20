@@ -418,6 +418,7 @@ export default function MemberNavbar() {
       moreChildren.push({ key: "more-rush", label: "Rush Page", href: "/member/rush" });
     }
     moreChildren.push(
+      { key: "more-minecraft", label: "Minecraft", href: "/minecraft" },
       {
         key: "more-report",
         label: "Report a problem",

@@ -37,7 +37,8 @@
     "optimize:images": "node scripts/optimize-images.mjs",
     "check:budgets": "esbuild scripts/check-budgets-logic.ts --bundle --platform=node --format=cjs --outfile=.budgets-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node .budgets-check.cjs; rc=$?; rm -f .budgets-check.cjs; exit $rc",
     "check:terminals": "esbuild scripts/check-terminal-codes.ts --bundle --platform=node --format=cjs --outfile=.terminals-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node .terminals-check.cjs; rc=$?; rm -f .terminals-check.cjs; exit $rc",
-    "check:budgets-db": "esbuild scripts/check-budgets-db.ts --bundle --platform=node --format=cjs --outfile=.budgets-db-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node -r dotenv/config .budgets-db-check.cjs dotenv_config_path=.env; rc=$?; rm -f .budgets-db-check.cjs; exit $rc"
+    "check:budgets-db": "esbuild scripts/check-budgets-db.ts --bundle --platform=node --format=cjs --outfile=.budgets-db-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node -r dotenv/config .budgets-db-check.cjs dotenv_config_path=.env; rc=$?; rm -f .budgets-db-check.cjs; exit $rc",
+    "check:minecraft": "esbuild scripts/check-minecraft-db.ts --bundle --platform=node --format=cjs --outfile=.minecraft-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node -r dotenv/config .minecraft-check.cjs dotenv_config_path=.env; rc=$?; rm -f .minecraft-check.cjs; exit $rc"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.758.0",
@@ -105,6 +106,7 @@
     "stripe": "^22.6.0",
     "tailwind-merge": "^3.6.0",
     "tailwindcss-animate": "^1.0.7",
+    "three": "^0.187.0",
     "turndown": "^7.2.4",
     "turndown-plugin-gfm": "^1.0.2"
   },
@@ -116,6 +118,7 @@
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "@types/sanitize-html": "^2.16.1",
+    "@types/three": "^0.187.0",
     "@types/turndown": "^5.0.6",
     "autoprefixer": "^10.0.1",
     "eslint": "^8",
