@@ -1,0 +1,37 @@
+Minecraft UI sound recordings
+================================
+
+Source catalog:
+https://minecraft.wiki/w/Category:UI_sounds
+
+The following recordings are copyrighted by Mojang Studios and are used under
+the Minecraft Usage Guidelines. Minecraft Wiki identifies each file as a
+Mojang asset; follow the file links for the source and license notice.
+
+challenge-complete.ogg  https://minecraft.wiki/w/File:Challenge_complete.ogg
+drawer-close.wav        https://minecraft.wiki/w/File:Drawer_close.wav
+drawer-open.wav         https://minecraft.wiki/w/File:Drawer_open.wav
+hud-bubble.wav          https://minecraft.wiki/w/File:Hud_bubble.wav
+toast-in.ogg            https://minecraft.wiki/w/File:In.ogg
+modal-hide.ogg          https://minecraft.wiki/w/File:Modal_hide.ogg
+toast-out.ogg           https://minecraft.wiki/w/File:Out.ogg
+release.ogg             https://minecraft.wiki/w/File:Release.ogg
+select-1.ogg            https://minecraft.wiki/w/File:Select_pattern1.ogg
+select-2.ogg            https://minecraft.wiki/w/File:Select_pattern2.ogg
+select-3.ogg            https://minecraft.wiki/w/File:Select_pattern3.ogg
+select-4.ogg            https://minecraft.wiki/w/File:Select_pattern4.ogg
+select-5.ogg            https://minecraft.wiki/w/File:Select_pattern5.ogg
+snes-pop.ogg            https://minecraft.wiki/w/File:Snes_pop.ogg
+toast.ogg               https://minecraft.wiki/w/File:Toast.ogg
+
+Minecraft Usage Guidelines:
+https://www.minecraft.net/usage-guidelines
+
+click-stereo.ogg is "btn121.wav" by junggle, from Freesound, licensed under
+Creative Commons Attribution 4.0.
+
+Source: https://freesound.org/s/29301/
+License: https://creativecommons.org/licenses/by/4.0/
+
+This site is not an official Minecraft product and is not approved by or
+associated with Mojang or Microsoft.

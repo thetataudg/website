@@ -58,6 +58,19 @@ const JOBS: Job[] = [
       }
     },
   },
+  {
+    // Minecraft whitelist: retry what the server missed, drop removed
+    // members. See lib/minecraft/sync.ts.
+    name: "minecraft-whitelist",
+    everyMs: 5 * 60 * 1000,
+    run: async () => {
+      const { runMinecraftJob } = await import("@/lib/minecraft/sync");
+      const report = await runMinecraftJob();
+      if (report.added || report.removed || report.missing || report.revoked) {
+        logger.info({ report }, "Minecraft whitelist updated");
+      }
+    },
+  },
 ];
 
 const globalForScheduler = globalThis as unknown as {
