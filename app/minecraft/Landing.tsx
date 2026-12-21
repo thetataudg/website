@@ -7,6 +7,7 @@ import { ADVANCEMENTS, GameProvider, LOOT, useGame } from "./game";
 import Hero from "./Hero";
 import Join from "./Join";
 import Jukebox from "./Jukebox";
+import Mods from "./Mods";
 import styles from "./minecraft.module.css";
 import OreSeam from "./OreSeam";
 import Spawn from "./Spawn";
@@ -65,6 +66,8 @@ function Page() {
         {server?.map && <WorldMap url={server.map} />}
         <OreSeam layer="deep" />
         <Join server={server} address={address} membership={membership} />
+        <OreSeam layer="deep" />
+        <Mods />
         <OreSeam layer="bedrock" />
         <Advancements />
       </main>

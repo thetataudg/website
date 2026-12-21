@@ -977,6 +977,106 @@
   text-shadow: 2px 2px 0 rgb(0 0 0 / 0.55);
 }
 
+/* Mods */
+.mods {
+  display: grid;
+  grid-template-columns: clamp(300px, 30vw, 420px) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: start;
+}
+.modpack {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 18px;
+  padding: 28px;
+}
+.page .modpack h3 {
+  font-family: var(--pixel);
+  font-size: clamp(30px, 2.8vw, 40px);
+  line-height: 1.05;
+}
+.modpackMeta {
+  font-family: var(--pixel);
+  font-size: 20px !important;
+  color: #3d3d3d;
+}
+.modpack ol {
+  display: grid;
+  gap: 10px;
+  font-size: 18px;
+  counter-reset: step;
+}
+.modpack li {
+  display: grid;
+  grid-template-columns: 1.35em 1fr;
+  counter-increment: step;
+}
+.modpack li::before {
+  content: counter(step) ".";
+}
+.modpack li a {
+  color: #1d4d13;
+}
+.modGroups {
+  display: grid;
+  gap: 36px;
+  color: #fff;
+}
+.page .modGroups h3 {
+  margin-bottom: 14px;
+  font-family: var(--pixel);
+  font-size: clamp(26px, 2.4vw, 34px);
+  line-height: 1.05;
+  text-shadow: 3px 3px 0 #000;
+}
+.modList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+.modList a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 10px 12px;
+  border: 2px solid #000;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: inset 2px 2px 0 rgb(255 255 255 / 0.12);
+}
+.modList a:hover {
+  background: rgb(60 133 39 / 0.75);
+}
+.modList img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  image-rendering: auto;
+}
+.modList strong {
+  display: block;
+  font-family: var(--pixel);
+  font-size: 20px;
+  font-weight: normal;
+  line-height: 1.1;
+}
+.modList strong + span {
+  display: block;
+  font-size: 15px;
+  line-height: 1.3;
+  color: #d6d0cb;
+}
+.libraries {
+  font-size: 15px !important;
+  color: #d6d0cb;
+}
+.libraries a {
+  color: #fff;
+}
+
 /* Advancements */
 .advancements {
   display: grid;
@@ -1178,6 +1278,12 @@
 }
 
 @media (max-width: 899px) {
+  .mods {
+    grid-template-columns: 1fr;
+  }
+  .modpack {
+    position: static;
+  }
   .page {
     --tile: 48px;
   }
