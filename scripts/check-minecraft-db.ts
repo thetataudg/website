@@ -10,7 +10,7 @@
 import http from "http";
 import net from "net";
 import mongoose from "mongoose";
-import { accountFor, linkAccount, unlinkMember } from "@/lib/minecraft/accounts";
+import { accountFor, addGuest, guestsOf, linkAccount, removeGuest, unlinkMember } from "@/lib/minecraft/accounts";
 import { cleanMessage } from "@/lib/minecraft/chat";
 import { sayInGame, whitelistAdd } from "@/lib/minecraft/pelican";
 import { pingServer } from "@/lib/minecraft/ping";
@@ -22,7 +22,7 @@ import MinecraftAccount from "@/lib/models/MinecraftAccount";
 const uuid = (n: number) => "feed" + String(n).padStart(28, "0");
 const dashed = (id: string) => id.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
 const NAMES: Record<string, string> = {
-  Alpha: uuid(1), Bravo: uuid(2), Charlie: uuid(3), Manual: uuid(9),
+  Alpha: uuid(1), Bravo: uuid(2), Charlie: uuid(3), Delta: uuid(4), Echo: uuid(5), Manual: uuid(9),
 };
 const profile = (name: string) => ({ username: name, uuid: NAMES[name] });
 
@@ -195,6 +195,62 @@ async function main() {
     check("only the ineligible one", await revokeIneligible(), 1);
     await syncWhitelist();
     check("is off the list", names(), ["Alpha", "Manual"]);
+
+    console.log("\nfriends");
+    await MinecraftAccount.deleteMany({ uuid: mine });
+    list = list.filter((e) => e.name === "Manual");
+    await refuses("a removed member can't add one", () => addGuest({ _id: a._id, status: "Removed" }, profile("Bravo"), 24), 403);
+    for (const hours of [0, 169, 1.5, "24", undefined, NaN]) {
+      await refuses(`${String(hours)} hours`, () => addGuest(a, profile("Bravo"), hours), 400);
+    }
+    await refuses("somebody added by hand", () => addGuest(a, profile("Manual"), 24), 409);
+    await linkAccount(b, profile("Alpha"));
+    await syncWhitelist();
+    await refuses("a member's account", () => addGuest(a, profile("Alpha"), 24), 409);
+    commands = [];
+    await addGuest(a, profile("Bravo"), 168);
+    await syncWhitelist();
+    const [bravo] = await guestsOf(a._id);
+    check("is whitelisted", [bravo.state, names()], ["active", ["Alpha", "Bravo", "Manual"]]);
+    check("for a week", Math.round((bravo.expiresAt - Date.now()) / 36e5), 168);
+    check("pink before being let in", commands, [
+      "scoreboard players set Bravo ttdg_rank 1", "team join visitor Bravo", "whitelist add Bravo",
+    ]);
+    commands = [];
+    await syncWhitelist();
+    check("then nothing more is sent", commands, []);
+    check("host has no account of their own", await accountFor(a._id), null);
+    await refuses("the same friend twice", () => addGuest(b, profile("Bravo"), 24), 409);
+
+    const extra = await Promise.allSettled(["Charlie", "Delta"].map((n) => addGuest(a, profile(n), 1)));
+    check("two at once can't pass the limit", extra.map((r) => r.status).sort(), ["fulfilled", "rejected"]);
+    await refuses("a third", () => addGuest(a, profile("Echo"), 1), 409);
+    await syncWhitelist();
+
+    await refuses("somebody else's friend", () => removeGuest(b._id, String(bravo._id)), 404);
+    await refuses("a made-up id", () => removeGuest(a._id, "nope"), 404);
+    commands = [];
+    await MinecraftAccount.updateOne({ uuid: NAMES.Bravo }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+    check("an expired one is not listed", (await guestsOf(a._id)).length, 1);
+    await syncWhitelist();
+    check("time up: off and kicked", commands, ["scoreboard players reset Bravo ttdg_rank", "team leave Bravo", "whitelist remove Bravo", "kick Bravo"]);
+    check("and the row is gone", await MinecraftAccount.countDocuments({ uuid: NAMES.Bravo }), 0);
+    await addGuest(a, profile("Bravo"), 24);
+    await syncWhitelist();
+    check("can be whitelisted again", (await guestsOf(a._id)).map((g) => g.state), ["active", "active"]);
+
+    commands = [];
+    await unlinkMember(b._id);
+    await linkAccount(b, profile("Bravo"));
+    await syncWhitelist();
+    check("a friend who joins the chapter keeps playing", [(await accountFor(b._id)).state, names().includes("Bravo")], ["active", true]);
+    check("and stops being a visitor", [commands.includes("team leave Bravo"), commands.includes("whitelist remove Bravo")], [true, false]);
+    check("which frees the place", (await guestsOf(a._id)).length, 1);
+
+    await MinecraftAccount.updateOne({ guestOf: a._id }, { $set: { guestOf: new mongoose.Types.ObjectId() } });
+    check("a friend goes when their host does", await revokeIneligible(), 1);
+    await syncWhitelist();
+    check("leaving the members", names(), ["Bravo", "Manual"]);
   } finally {
     await MinecraftAccount.deleteMany({ uuid: mine });
     await mongoose.disconnect();

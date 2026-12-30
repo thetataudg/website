@@ -1,9 +1,17 @@
 export type AccountState = "adding" | "active" | "missing";
 
+export interface Friend {
+  id: string;
+  username: string;
+  state: AccountState;
+  expiresAt: string;
+}
+
 export interface MinecraftStatus {
   address: string;
   eligible: boolean;
   account: { username: string; state: AccountState } | null;
+  guests: Friend[];
 }
 
 export interface ServerInfo {

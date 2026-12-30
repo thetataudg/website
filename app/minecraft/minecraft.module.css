@@ -752,6 +752,30 @@
 .figure svg path {
   fill: #2e2e2e;
 }
+.chunks rect {
+  fill: #999;
+  animation: chunk 2.8s step-end infinite backwards;
+}
+@keyframes chunk {
+  0% {
+    fill: #000;
+  }
+  6% {
+    fill: #999;
+  }
+  24% {
+    fill: #32408f;
+  }
+  34% {
+    fill: #3ac21d;
+  }
+  50% {
+    fill: #fff;
+  }
+  92% {
+    fill: #000;
+  }
+}
 .figure svg text {
   font-family: var(--pixel);
 }
@@ -1384,5 +1408,179 @@
   .page *::before {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Whitelisting a friend */
+.friends {
+  display: grid;
+  gap: 24px;
+  margin-top: 32px;
+  padding: 32px;
+}
+.page .friends h3 {
+  margin-bottom: 8px;
+  font-size: clamp(28px, 2.8vw, 40px);
+  line-height: 1.05;
+}
+.friendList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
+}
+.friendList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.friendInfo {
+  flex: 1;
+  min-width: 0;
+}
+.face {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border: 4px solid #000;
+  background: #1b1b1b;
+  color: #8b8b8b;
+  font-family: var(--pixel);
+  font-size: 34px;
+}
+.face svg {
+  width: 100%;
+  height: 100%;
+}
+.face canvas {
+  width: 100%;
+  height: 100%;
+}
+.friendForm {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+}
+.duration {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 8px;
+}
+.stepper {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-rows: 1fr 1fr;
+  height: 58px;
+}
+.stepper input {
+  grid-row: 1 / 3;
+  border-right: 0;
+  appearance: textfield;
+}
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  border: 4px solid #000;
+  border-radius: 0;
+  background: #6f6f6f;
+  box-shadow: inset 0 3px 0 #a8a8a8;
+  cursor: pointer;
+}
+.stepper button + button {
+  border-top: 0;
+}
+.stepper button:hover:not(:disabled) {
+  background: #7c86b8;
+  box-shadow: inset 0 3px 0 #b3bbe6;
+}
+.stepper button:active:not(:disabled) {
+  box-shadow: inset 0 3px 0 #474747;
+}
+.stepper button:disabled {
+  cursor: not-allowed;
+}
+.stepper button:disabled span {
+  opacity: 0.35;
+}
+/* Stepped triangles, so they look drawn in pixels. */
+.arrowUp,
+.arrowDown {
+  width: 20px;
+  height: 12px;
+  background: #fff;
+  clip-path: polygon(40% 0, 60% 0, 60% 33.3%, 80% 33.3%, 80% 66.6%, 100% 66.6%, 100% 100%, 0 100%, 0 66.6%, 20% 66.6%, 20% 33.3%, 40% 33.3%);
+}
+.arrowDown {
+  transform: scaleY(-1);
+}
+.unitMenu {
+  position: relative;
+}
+.unitMenu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 58px;
+  padding: 0 14px;
+  border: 4px solid #000;
+  border-radius: 0;
+  background: #1a1a1a;
+  color: #fff;
+  font-family: var(--pixel);
+  font-size: 29px;
+  line-height: 1;
+  cursor: pointer;
+}
+.unitMenu button:disabled {
+  cursor: not-allowed;
+}
+.unitMenu ul {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% - 4px);
+  right: 0;
+  left: 0;
+  border: 4px solid #000;
+  background: #1a1a1a;
+}
+.unitMenu li {
+  padding: 10px 14px 12px;
+  color: #fff;
+  font-family: var(--pixel);
+  font-size: 29px;
+  line-height: 1;
+  cursor: pointer;
+}
+.unitMenu li[aria-selected="true"] {
+  color: #ffe14d;
+}
+.unitMenu li[data-marked="true"] {
+  background: #4a5282;
+}
+@media (max-width: 800px) {
+  .friends {
+    padding: 20px;
+  }
+  .friendForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Leaves room for the face, and sends the button to the next line. */
+  .friendInfo {
+    flex-basis: calc(100% - 100px);
+  }
+  .friendList .button {
+    width: 100%;
   }
 }

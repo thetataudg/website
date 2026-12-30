@@ -1,9 +1,11 @@
 "use client";
 
-// A player drawn from their skin, seen from the front. A dark outline until
-// there is one to draw.
+// A player drawn from their skin, seen from the front. A dark outline if
+// there is none to draw.
 import { useEffect, useRef, useState } from "react";
+import Chunks from "./Chunks";
 import styles from "./minecraft.module.css";
+import { hasHat } from "./skin";
 
 /// From the skin image to a 16 by 32 front view: source, then destination.
 type Part = [sx: number, sy: number, w: number, h: number, dx: number, dy: number];
@@ -31,10 +33,10 @@ const HAT: Part = [40, 8, 8, 8, 4, 0];
 
 export default function PlayerFigure({ username, src }: { username: string | null; src: string | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [drawn, setDrawn] = useState(false);
+  const [state, setState] = useState<"loading" | "drawn" | "none">(src ? "loading" : "none");
 
   useEffect(() => {
-    setDrawn(false);
+    setState(src ? "loading" : "none");
     const context = canvas.current?.getContext("2d");
     if (!context) return;
     context.clearRect(0, 0, 16, 32);
@@ -43,10 +45,11 @@ export default function PlayerFigure({ username, src }: { username: string | nul
     const image = new Image();
     image.onload = () => {
       if (cancelled) return;
-      const parts = [...BASE, ...(image.height >= 64 ? MODERN : CLASSIC), HAT];
+      const parts = [...BASE, ...(image.height >= 64 ? MODERN : CLASSIC), ...(hasHat(image) ? [HAT] : [])];
       for (const [sx, sy, w, h, dx, dy] of parts) context.drawImage(image, sx, sy, w, h, dx, dy, w, h);
-      setDrawn(true);
+      setState("drawn");
     };
+    image.onerror = () => !cancelled && setState("none");
     image.src = src;
     return () => {
       cancelled = true;
@@ -62,9 +65,10 @@ export default function PlayerFigure({ username, src }: { username: string | nul
         role="img"
         aria-label={username ? `${username}'s Minecraft character` : "No player yet"}
         className={styles.pixel}
-        hidden={!drawn}
+        hidden={state !== "drawn"}
       />
-      {!drawn && (
+      {state === "loading" && <Chunks tall />}
+      {state === "none" && (
         <svg viewBox="0 0 16 32" shapeRendering="crispEdges" aria-hidden="true">
           <path d="M4 0h8v8h4v12h-4v12H4V20H0V8h4z" fill="#1b1b1b" />
           <text x="8" y="6.6" textAnchor="middle" fontSize="6.5" fill="#8b8b8b">
