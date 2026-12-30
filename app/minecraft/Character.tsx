@@ -3,6 +3,7 @@
 // The member's own character in 3D, wearing their skin.
 import { useEffect, useRef, useState } from "react";
 
+import Chunks from "./Chunks";
 import { useGame } from "./game";
 import styles from "./minecraft.module.css";
 import PlayerFigure from "./PlayerFigure";
@@ -57,7 +58,13 @@ export default function Character({ username }: { username: string | null }) {
           aria-label={username ? `${username}'s Minecraft character. Drag to turn, click an arm to raise it.` : undefined}
           data-ready={state === "ready"}
         />
-        {state !== "ready" && <PlayerFigure username={username} src={state === "flat" ? src : null} />}
+        {state === "none" ? (
+          <div className={styles.figure}>
+            <Chunks tall />
+          </div>
+        ) : (
+          state !== "ready" && <PlayerFigure username={username} src={src} />
+        )}
       </div>
       {state === "ready" && (
         <div className={styles.moves}>

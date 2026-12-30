@@ -70,6 +70,22 @@ export async function whitelistRemove(name: string): Promise<void> {
   await command(`kick ${safeName(name)}`);
 }
 
+/// Makes a friend a Visitor, which turns their name pink. The team and the
+/// rank score come from the server's `ttdg_ranks` data pack. It reads the score
+/// to restore the color after something else, like going AFK, takes the team.
+export async function visitorAdd(name: string): Promise<void> {
+  const player = safeName(name);
+  await command(`scoreboard players set ${player} ttdg_rank 1`);
+  await command(`team join visitor ${player}`);
+}
+
+/// The data pack puts anyone without a rank or a team on the member team.
+export async function visitorRemove(name: string): Promise<void> {
+  const player = safeName(name);
+  await command(`scoreboard players reset ${player} ttdg_rank`);
+  await command(`team leave ${player}`);
+}
+
 /// A line in everybody's chat, marked as coming from the website. The text is
 /// a quoted string inside the command, so nothing in it can run.
 export async function sayInGame(name: string, message: string): Promise<void> {

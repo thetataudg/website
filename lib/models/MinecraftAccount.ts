@@ -10,6 +10,9 @@
 //   removing released or revoked; deleted once the server drops it.
 //            `memberId` is already null, so the member can link another.
 //   missing  was active, but somebody took it off on the server itself
+//
+// A row belongs to a member (`memberId`) or is a friend a member is vouching
+// for until `expiresAt` (`guestOf`), never both.
 import { Schema, model, models } from "mongoose";
 
 const MinecraftAccountSchema = new Schema(
@@ -23,6 +26,14 @@ const MinecraftAccountSchema = new Schema(
       enum: ["adding", "active", "removing", "missing"],
       default: "adding",
     },
+    guestOf: { type: Schema.Types.ObjectId, ref: "Member", default: null },
+    /// Which of the host's places this friend takes, from 0. The unique index
+    /// on it is what holds a member to the limit.
+    guestSlot: { type: Number, default: null },
+    expiresAt: { type: Date, default: null },
+    /// Whether the server has them on the Visitor team. Trails `guestOf`
+    /// until the next sync.
+    visitor: { type: Boolean, default: false },
     lastSyncedAt: { type: Date, default: null },
   },
   { timestamps: true }
@@ -36,6 +47,13 @@ MinecraftAccountSchema.index(
   {
     unique: true,
     partialFilterExpression: { memberId: { $type: "objectId" } },
+  }
+);
+MinecraftAccountSchema.index(
+  { guestOf: 1, guestSlot: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { guestOf: { $type: "objectId" } },
   }
 );
 

@@ -5,20 +5,15 @@ import { FormEvent, useEffect, useState } from "react";
 
 import Character from "./Character";
 import CopyAddress from "./CopyAddress";
+import Friends, { STATES } from "./Friends";
 import { useGame } from "./game";
 import styles from "./minecraft.module.css";
 import Online from "./Online";
-import { api, type AccountState, type MinecraftStatus, type ServerInfo } from "./types";
+import { api, type MinecraftStatus, type ServerInfo } from "./types";
 import { signInTo, type Membership } from "./useMembership";
 
 /// How often to look again while the server has not confirmed an add.
 const WAITING_POLL_MS = 15_000;
-
-const STATES: Record<AccountState, string> = {
-  active: "Whitelisted",
-  adding: "Waiting for server",
-  missing: "Removed on server",
-};
 
 export default function Join({
   server,
@@ -213,6 +208,8 @@ export default function Join({
             <CopyAddress address={address} />
           </div>
         </div>
+
+        {status?.eligible && <Friends friends={status.guests} membership={membership} />}
 
         <Online server={server} />
       </div>

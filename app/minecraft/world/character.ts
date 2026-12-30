@@ -1,6 +1,8 @@
 // Minecraft players wearing real skins: drag to turn, click to move.
 import * as THREE from "three";
 
+import { hasHat } from "../skin";
+
 export type Move = "wave" | "jump" | "dance";
 export interface Character {
   play(move: Move): void;
@@ -37,6 +39,14 @@ function skinBox([w, h, d]: Vec, u: number, v: number, sheetHeight: number, grow
 const DURATION: Record<Move, number> = { wave: 2.2, jump: 0.7, dance: 4 };
 const CLICK_SLOP = 6;
 
+/// Left alone, a player tilts this far each way, in radians.
+const SWAY = 0.3;
+const SWAY_SPEED = 0.7;
+/// How far a neck turns, and how far in front of the page, in pixels, the
+/// cursor counts as being.
+const NECK = { x: 0.6, y: 1.1 };
+const LOOK_DEPTH = 320;
+
 type Skin = HTMLImageElement | HTMLCanvasElement;
 
 /// One player: the model, and everything it can do.
@@ -70,22 +80,23 @@ function createActor(skin: Skin, still: boolean, onMove: () => void) {
     player.add(group);
   };
   const side = 4 + arm / 2;
-  add("head", [8, 8, 8], [0, 24, 0], [0, 4, 0], [0, 0], [32, 0]);
+  add("head", [8, 8, 8], [0, 24, 0], [0, 4, 0], [0, 0], hasHat(skin) ? [32, 0] : null);
   add("body", [8, 12, 4], [0, 12, 0], [0, 6, 0], [16, 16], modern ? [16, 32] : null);
   add("rightArm", [arm, 12, 4], [-side, 22, 0], [0, -4, 0], [40, 16], modern ? [40, 32] : null);
   add("leftArm", [arm, 12, 4], [side, 22, 0], [0, -4, 0], modern ? [32, 48] : [40, 16], modern ? [48, 48] : null, !modern);
   add("rightLeg", [4, 12, 4], [-2, 12, 0], [0, -6, 0], [0, 16], modern ? [0, 32] : null);
   add("leftLeg", [4, 12, 4], [2, 12, 0], [0, -6, 0], modern ? [16, 48] : [0, 16], modern ? [0, 48] : null, !modern);
 
-  let yaw = -0.45;
+  let rest = 0;
+  let yaw = 0;
   let spin = 0;
   let touched = false;
   let clock = 0;
   let move: { name: Move; at: number } | null = null;
   const raised = { rightArm: false, leftArm: false };
   const lift = { rightArm: 0, leftArm: 0 };
-  /// Where the pointer is, from -1 to 1 across the model.
-  const look = { x: 0, y: 0 };
+  /// The direction from the head to the cursor, or null with nothing to look at.
+  let look: { yaw: number; pitch: number } | null = null;
 
   function play(name: Move) {
     move = { name, at: clock };
@@ -108,7 +119,7 @@ function createActor(skin: Skin, still: boolean, onMove: () => void) {
     if (!held) {
       if (Math.abs(spin) > 0.0005) yaw += spin;
       spin *= Math.pow(0.04, dt);
-      if (!touched && !still) yaw += dt * 0.45;
+      if (!touched) yaw = rest + (still ? 0 : Math.sin(clock * SWAY_SPEED) * SWAY);
     }
     player.rotation.y = yaw;
 
@@ -148,19 +159,32 @@ function createActor(skin: Skin, still: boolean, onMove: () => void) {
     limbs.rightLeg.rotation.x = legs;
     limbs.leftLeg.rotation.x = -legs;
     player.position.y = y;
-    const facing = Math.cos(player.rotation.y) > 0 && !still ? 1 : 0;
+    let headYaw = 0;
+    let headPitch = 0;
+    if (look && !still) {
+      // The shortest way round from the body. Behind them, they give up.
+      const turn = Math.atan2(Math.sin(look.yaw - player.rotation.y), Math.cos(look.yaw - player.rotation.y));
+      if (Math.abs(turn) < 2) {
+        headYaw = THREE.MathUtils.clamp(turn, -NECK.y, NECK.y);
+        headPitch = THREE.MathUtils.clamp(look.pitch, -NECK.x, NECK.x);
+      }
+    }
     const head = limbs.head.rotation;
-    head.y += (look.x * 0.6 * facing - head.y) * (1 - Math.exp(-dt * 8));
-    head.x += (look.y * 0.35 * facing - head.x) * (1 - Math.exp(-dt * 8));
+    // Turn, then nod, so the head never leans over sideways.
+    head.order = "YXZ";
+    head.y += (headYaw - head.y) * (1 - Math.exp(-dt * 8));
+    head.x += (headPitch - head.x) * (1 - Math.exp(-dt * 8));
   }
   return {
     player,
-    look,
     play,
     click,
     turn,
     face(angle: number) {
-      yaw = angle;
+      rest = yaw = angle;
+    },
+    lookAt(direction: typeof look) {
+      look = direction;
     },
     update,
     dispose() {
@@ -214,12 +238,6 @@ function stage(canvas: HTMLCanvasElement, actors: Actor[], camera: THREE.Camera,
     };
   };
   const drag = (event: PointerEvent) => {
-    const at = pointAt(event);
-    const across = camera instanceof THREE.OrthographicCamera ? (camera.right - camera.left) / 2 : 0;
-    for (const { look, player } of actors) {
-      look.x = across ? THREE.MathUtils.clamp((at.x * across - (player.parent?.position.x ?? 0)) / 60, -1, 1) : at.x;
-      look.y = at.y;
-    }
     if (!press) {
       if (event.pointerType === "mouse") canvas.style.cursor = actors.length === 1 ? "" : pick(event) ? "pointer" : "default";
       return;
@@ -239,9 +257,36 @@ function stage(canvas: HTMLCanvasElement, actors: Actor[], camera: THREE.Camera,
   };
   const cancel = () => {
     press = null;
-    for (const { look } of actors) look.x = look.y = 0;
   };
   const listeners = { pointerdown: down, pointermove: drag, pointerup: up, pointercancel: cancel, pointerleave: cancel };
+  // Anywhere on the page, not only over the canvas.
+  let cursor: { x: number; y: number } | null = null;
+  const follow = (event: PointerEvent) => {
+    cursor = { x: event.clientX, y: event.clientY };
+  };
+  // A finger that lifts, or a mouse that leaves the window, is gone.
+  const lose = (event: PointerEvent) => {
+    if (event.type === "pointerleave" || event.pointerType !== "mouse") cursor = null;
+  };
+  window.addEventListener("pointermove", follow);
+  window.addEventListener("pointerup", lose);
+  window.addEventListener("pointercancel", lose);
+  document.documentElement.addEventListener("pointerleave", lose);
+  const eyes = new THREE.Vector3();
+  function aim() {
+    // Every frame, because scrolling moves them under a cursor that's still.
+    const box = cursor && canvas.getBoundingClientRect();
+    for (const { player, lookAt } of actors) {
+      if (!cursor || !box) {
+        lookAt(null);
+        continue;
+      }
+      eyes.set(player.parent?.position.x ?? 0, 28, 0).project(camera);
+      const x = cursor.x - (box.left + ((eyes.x + 1) / 2) * box.width);
+      const y = cursor.y - (box.top + ((1 - eyes.y) / 2) * box.height);
+      lookAt({ yaw: Math.atan2(x, LOOK_DEPTH), pitch: Math.atan2(y, Math.hypot(x, LOOK_DEPTH)) });
+    }
+  }
   for (const [name, listener] of Object.entries(listeners)) canvas.addEventListener(name, listener as EventListener);
 
   let frame = 0;
@@ -250,6 +295,7 @@ function stage(canvas: HTMLCanvasElement, actors: Actor[], camera: THREE.Camera,
     frame = requestAnimationFrame(tick);
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
+    aim();
     for (const actor of actors) actor.update(dt, press?.actor === actor);
     renderer.render(scene, camera);
   }
@@ -267,6 +313,10 @@ function stage(canvas: HTMLCanvasElement, actors: Actor[], camera: THREE.Camera,
       cancelAnimationFrame(frame);
       observer.disconnect();
       for (const [name, listener] of Object.entries(listeners)) canvas.removeEventListener(name, listener as EventListener);
+      window.removeEventListener("pointermove", follow);
+      window.removeEventListener("pointerup", lose);
+      window.removeEventListener("pointercancel", lose);
+      document.documentElement.removeEventListener("pointerleave", lose);
       for (const actor of actors) actor.dispose();
       renderer.dispose();
     },
@@ -304,7 +354,7 @@ export function createLineup(
 ): Omit<Character, "play"> {
   const actors = skins.map((skin, i) => {
     const actor = createActor(skin ?? plainSkin(), options.still, options.onMove);
-    actor.face(-0.5 + ((i * 0.37) % 1));
+    actor.face(-0.25 + ((i * 0.37) % 1) * 0.5);
     new THREE.Group().add(actor.player);
     return actor;
   });

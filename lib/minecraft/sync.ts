@@ -10,10 +10,13 @@
 import logger from "@/lib/logger";
 import Member from "@/lib/models/Member";
 import MinecraftAccount from "@/lib/models/MinecraftAccount";
+import { expireGuests } from "@/lib/minecraft/accounts";
 import { ELIGIBLE_STATUSES } from "@/lib/minecraft/eligibility";
 import {
   pelicanConfigured,
   readWhitelist,
+  visitorAdd,
+  visitorRemove,
   whitelistAdd,
   whitelistRemove,
 } from "@/lib/minecraft/pelican";
@@ -40,6 +43,7 @@ export function syncWhitelist(): Promise<SyncReport> {
 
 async function runSync(): Promise<SyncReport> {
   const report: SyncReport = { added: 0, removed: 0, missing: 0, waiting: 0 };
+  await expireGuests();
   if (!pelicanConfigured()) return report;
 
   const rows = await MinecraftAccount.find({}).lean<any[]>();
@@ -57,6 +61,18 @@ async function runSync(): Promise<SyncReport> {
       { $set: { state: "missing", lastSyncedAt: new Date() } }
     );
     report.missing += result.modifiedCount;
+  }
+
+  // Before the whitelist, so a friend is already pink when they first join.
+  for (const row of rows) {
+    const isGuest = !!row.guestOf;
+    if (isGuest === !!row.visitor) continue;
+    if (isGuest) await visitorAdd(row.username);
+    else await visitorRemove(row.username);
+    await MinecraftAccount.updateOne(
+      { _id: row._id, guestOf: row.guestOf ?? null },
+      { $set: { visitor: isGuest } }
+    );
   }
 
   let open = rows.filter((r) => r.state === "adding" || r.state === "removing");
@@ -94,24 +110,27 @@ async function runSync(): Promise<SyncReport> {
   return report;
 }
 
-/// Releases accounts whose member was removed, or no longer exists.
+/// Releases accounts whose member was removed, or no longer exists, and the
+/// friends they brought.
 export async function revokeIneligible(): Promise<number> {
-  const owned = await MinecraftAccount.find({ memberId: { $ne: null } })
-    .select("memberId")
+  const owned = await MinecraftAccount.find({
+    $or: [{ memberId: { $ne: null } }, { guestOf: { $ne: null } }],
+  })
+    .select("memberId guestOf")
     .lean<any[]>();
   if (!owned.length) return 0;
   const eligible = await Member.find({
-    _id: { $in: owned.map((row) => row.memberId) },
+    _id: { $in: owned.map((row) => row.memberId ?? row.guestOf) },
     status: { $in: ELIGIBLE_STATUSES },
   })
     .select("_id")
     .lean<any[]>();
   const keep = new Set(eligible.map((m) => m._id.toString()));
-  const drop = owned.filter((row) => !keep.has(row.memberId.toString()));
+  const drop = owned.filter((row) => !keep.has((row.memberId ?? row.guestOf).toString()));
   for (const row of drop) {
     await MinecraftAccount.updateOne(
-      { _id: row._id, memberId: row.memberId },
-      { $set: { memberId: null, state: "removing" } }
+      { _id: row._id, memberId: row.memberId ?? null, guestOf: row.guestOf ?? null },
+      { $set: { memberId: null, guestOf: null, expiresAt: null, state: "removing" } }
     );
   }
   return drop.length;
