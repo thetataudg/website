@@ -12,6 +12,7 @@ import Member from "@/lib/models/Member";
 import MinecraftAccount from "@/lib/models/MinecraftAccount";
 import { expireGuests } from "@/lib/minecraft/accounts";
 import { ELIGIBLE_STATUSES } from "@/lib/minecraft/eligibility";
+import { settleOrders } from "@/lib/minecraft/store";
 import {
   pelicanConfigured,
   readWhitelist,
@@ -140,7 +141,11 @@ export async function revokeIneligible(): Promise<number> {
 export async function runMinecraftJob() {
   const revoked = await revokeIneligible();
   const report = await syncWhitelist();
-  return { revoked, ...report };
+  const orders = await settleOrders().catch((err: any) => {
+    logger.warn({ err: err?.message }, "Open store orders were not settled, will retry");
+    return 0;
+  });
+  return { revoked, orders, ...report };
 }
 
 /// For the request path: the row is saved, so an unreachable server only

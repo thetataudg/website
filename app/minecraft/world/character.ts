@@ -14,7 +14,7 @@ type Limb = "head" | "body" | "rightArm" | "leftArm" | "rightLeg" | "leftLeg";
 type Vec = [number, number, number];
 
 /// Wraps a box in the part of the skin that starts at (u, v).
-function skinBox([w, h, d]: Vec, u: number, v: number, sheetHeight: number, grow: number, mirror: boolean) {
+export function skinBox([w, h, d]: Vec, u: number, v: number, sheetHeight: number, grow: number, mirror: boolean) {
   const geometry = new THREE.BoxGeometry(w + grow, h + grow, d + grow);
   const right = [u, v + d, d, h];
   const left = [u + d + w, v + d, d, h];
@@ -325,10 +325,11 @@ function stage(canvas: HTMLCanvasElement, actors: Actor[], camera: THREE.Camera,
 
 export function createCharacter(
   canvas: HTMLCanvasElement,
-  skin: HTMLImageElement,
+  /// Null for somebody in plain clothes.
+  skin: HTMLImageElement | null,
   options: { still: boolean; onMove(): void }
 ): Character {
-  const actor = createActor(skin, options.still, options.onMove);
+  const actor = createActor(skin ?? plainSkin(), options.still, options.onMove);
   const camera = new THREE.PerspectiveCamera(28, 1, 1, 400);
   const scene = stage(canvas, [actor], camera, (renderer) => {
     const { clientWidth: width, clientHeight: height } = canvas;

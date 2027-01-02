@@ -1,0 +1,609 @@
+/* The market. Charcoal and gold, like the game's own menu, and everything you
+   can pick is one inventory slot. */
+.store {
+  --bark: #1f1a16;
+  --slot: #37302a;
+  --gold: #ffd24a;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: #8ec5f5;
+  color: #fff;
+  outline: none;
+  animation: open 0.35s ease-out;
+}
+@keyframes open {
+  from {
+    opacity: 0;
+  }
+}
+.square {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 0.6s;
+}
+.square[data-ready="true"] {
+  opacity: 1;
+}
+
+/* Along the top */
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(20px, env(safe-area-inset-top)) 24px 0;
+  pointer-events: none;
+}
+.top > * {
+  pointer-events: auto;
+}
+.purse {
+  display: grid;
+  border: 4px solid #000;
+  background: var(--bark);
+  font-family: var(--pixel);
+}
+.purse > p {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 4px 16px 6px 12px;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--gold);
+}
+.purse strong {
+  font-weight: 400;
+  animation: count 0.45s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+@keyframes count {
+  from {
+    transform: translateY(-10px) scale(1.25);
+  }
+}
+.waiting {
+  display: grid;
+  gap: 4px;
+  padding: 2px 12px 10px;
+  font-size: 19px;
+}
+.waiting ul {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.waiting li {
+  line-height: 28px !important;
+}
+.waiting img {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+/* Hanging signs, one for each stall */
+.signs {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  gap: 14px;
+  transform: translateX(-50%);
+}
+.signs button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  width: 112px;
+  height: 104px;
+  margin-top: 30px;
+  padding: 6px 0 8px;
+  border: 4px solid #000;
+  background: #5b4028 url("/minecraft/textures/spruce_planks.png") 0 0 / 48px;
+  image-rendering: pixelated;
+  color: #fff6df;
+  font-family: var(--pixel);
+  font-size: 20px;
+  line-height: 1;
+  text-shadow: 2px 2px 0 #000;
+  cursor: pointer;
+  transform-origin: 50% -34px;
+  animation: hang 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+/* The two chains it hangs from, long enough to reach the top however low it sits */
+.signs button::before {
+  content: "";
+  position: absolute;
+  inset: -304px 18px auto;
+  height: 300px;
+  border: solid #17181d;
+  border-width: 0 6px;
+}
+@keyframes hang {
+  from {
+    transform: translateY(-150px) rotate(9deg);
+  }
+  60% {
+    transform: rotate(-3deg);
+  }
+}
+.signs button:is(:hover, [data-lit="true"]) {
+  transform: rotate(-4deg);
+}
+.signs button[aria-pressed="true"] {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 4px var(--gold);
+  transform: translateY(8px);
+}
+.signs img {
+  width: 48px;
+  height: 48px;
+}
+
+/* One stall */
+.panel {
+  position: absolute;
+  top: 156px;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 40vw);
+  border: 4px solid #000;
+  background: var(--bark);
+  box-shadow: inset 0 0 0 4px #4a3f35;
+  animation: arrive 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes arrive {
+  from {
+    transform: translateX(60px);
+    opacity: 0;
+  }
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 24px;
+}
+.heading button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin-top: 10px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-family: var(--pixel);
+  font-size: 22px;
+  cursor: pointer;
+}
+.heading button:hover {
+  color: var(--gold);
+}
+.store .panel h2 {
+  padding: 16px 24px 4px;
+  font-size: 40px;
+  line-height: 1;
+  color: var(--gold);
+}
+.store .panel h3 {
+  font-size: 26px;
+  line-height: 1.1;
+}
+.shelves {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 24px 16px;
+  overflow-y: auto;
+  scrollbar-color: #6a5b4c transparent;
+}
+.shelves > div + div {
+  margin-top: 18px;
+}
+.shelves h3 {
+  margin-bottom: 8px;
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 68px);
+  gap: 12px 10px;
+}
+.slots li {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  background: var(--slot);
+  box-shadow: inset 4px 4px 0 #15110e, inset -4px -4px 0 #5f5347;
+  cursor: pointer;
+}
+.slot:hover {
+  background: #54493f;
+}
+.slot[aria-pressed="true"] {
+  background: #6b5320;
+  box-shadow: inset 0 0 0 4px var(--gold);
+}
+.slot img {
+  width: 48px;
+  height: 48px;
+  transition: transform 0.18s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.slot:is(:hover, [aria-pressed="true"]) :is(img, .tag) {
+  transform: scale(1.14);
+}
+.count {
+  position: absolute;
+  right: 7px;
+  bottom: 2px;
+  font-family: var(--pixel);
+  font-size: 24px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+}
+.price {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--pixel);
+  font-size: 21px;
+  line-height: 1;
+  color: var(--gold);
+}
+.price[data-poor="true"] {
+  color: #b9ada0;
+}
+.tag {
+  max-width: 62px;
+  font-family: var(--pixel);
+  font-size: 16px;
+  line-height: 0.9;
+  text-align: center;
+  text-shadow: 1px 1px 0 #000;
+  transition: transform 0.18s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.tag[data-plate] {
+  padding: 5px 8px 7px;
+  font-size: 22px;
+  text-shadow: none;
+}
+
+/* Books all look alike, so the slot says which one it is. */
+.slot[data-book="true"] {
+  align-content: center;
+  gap: 1px;
+}
+.slot[data-book="true"] img {
+  width: 30px;
+  height: 30px;
+}
+.spell {
+  max-width: 62px;
+  font-family: var(--pixel);
+  font-size: 15px;
+  line-height: 0.8;
+  color: #e9dcff;
+  text-shadow: 1px 1px 0 #000;
+}
+/* A board with two colors, as slow as in the game */
+:is(.tag, .plate)[data-fades="true"] {
+  animation: fade 2s linear infinite alternate;
+}
+@keyframes fade {
+  from {
+    background: var(--board);
+  }
+  to {
+    background: var(--board2);
+  }
+}
+
+/* Your own name tag */
+.editor {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.editor input {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: #14110f;
+  box-shadow: inset 4px 4px 0 #000, inset -4px -4px 0 #5f5347;
+  color: #fff;
+  font-family: var(--pixel);
+  font-size: 24px;
+}
+.editor input::placeholder {
+  color: #9c8f82;
+}
+.editor p {
+  font-family: var(--pixel);
+  font-size: 20px;
+  line-height: 1.1;
+  color: #ff9d8f;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+  font-family: var(--pixel);
+  font-size: 20px;
+  line-height: 1;
+}
+.swatches > div {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 32px));
+  gap: 6px;
+}
+.swatches button {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  box-shadow: inset 0 0 0 3px #000;
+  cursor: pointer;
+}
+.swatches button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px #000, 0 0 0 3px var(--gold);
+}
+
+/* What you picked */
+.counter {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 14px 24px 22px;
+  background: #2b241f;
+  box-shadow: inset 0 0 0 4px #4a3f35;
+}
+.counter > :is(a, button) {
+  width: 100%;
+}
+.about p {
+  color: #e8dfd3;
+}
+.hint {
+  align-self: center;
+  font-family: var(--pixel);
+  font-size: 24px;
+  color: #cfc4b6;
+}
+.message {
+  font-family: var(--pixel);
+  font-size: 22px !important;
+  line-height: 1.15 !important;
+  color: #e8dfd3;
+}
+.message[data-kind="good"] {
+  color: #8dea6a;
+}
+.message[data-kind="bad"] {
+  color: #ff9d8f;
+}
+.confirm {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 10px;
+}
+.confirm button {
+  padding-inline: 10px;
+}
+
+/* Trying on a name */
+.fitting {
+  display: grid;
+  gap: 8px;
+  margin: 20px 24px 4px;
+}
+.model {
+  position: relative;
+  height: 184px;
+  padding-top: 26px;
+  overflow: hidden;
+  background: #46604a;
+  box-shadow: inset 4px 4px 0 #15110e, inset -4px -4px 0 #5f5347;
+}
+/* Room for the editor */
+.panel[data-writing="true"] .model {
+  height: 84px;
+}
+.panel[data-writing="true"] .model > div:last-child {
+  display: none;
+}
+/* Only the character; its own frame and buttons are for the whitelist. */
+.model > div:last-child {
+  height: 100%;
+}
+.model > div:last-child > div:first-child {
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+}
+.model > div:last-child > div + div {
+  display: none;
+}
+.above {
+  position: absolute;
+  inset: 12px 0 auto;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 4px;
+  height: 56px;
+  font-family: var(--pixel);
+  line-height: 1;
+  pointer-events: none;
+}
+.plate {
+  padding: 2px 10px 4px;
+  font-size: 22px;
+  animation: count 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+.name {
+  padding: 1px 6px 3px;
+  background: rgb(0 0 0 / 0.45);
+  color: #ffc83d;
+  font-size: 20px;
+}
+.chat {
+  padding: 4px 12px 7px;
+  background: #0d0b0a;
+  font-family: var(--pixel);
+  font-size: 21px !important;
+}
+.rank {
+  color: #ffc83d;
+}
+
+@media (max-width: 1180px) and (min-width: 800px) {
+  .signs {
+    gap: 8px;
+  }
+  .signs button {
+    width: 84px;
+    height: 88px;
+    font-size: 19px;
+  }
+  .signs img {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* Phones: signs along the bottom of the sky, the stall in a drawer */
+@media (max-width: 799px) {
+  .top {
+    padding-inline: 12px;
+  }
+  .purse > p {
+    font-size: 28px;
+  }
+  .waitingLabel {
+    display: none;
+  }
+  .waiting {
+    padding-top: 0;
+  }
+  .signs {
+    top: auto;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .signs button {
+    width: min(68px, 18.4vw);
+    height: 72px;
+    margin: 0;
+    padding: 4px 0 6px;
+    font-size: 16px;
+    animation: none;
+  }
+  .signs button::before {
+    display: none;
+  }
+  .signs img {
+    width: 34px;
+    height: 34px;
+  }
+  .signs button[aria-pressed="true"] {
+    transform: none;
+  }
+  .panel {
+    inset: auto 0 calc(max(14px, env(safe-area-inset-bottom)) + 80px);
+    width: auto;
+    height: 52svh;
+    margin-inline: 8px;
+    animation-name: climb;
+  }
+  @keyframes climb {
+    from {
+      transform: translateY(60px);
+      opacity: 0;
+    }
+  }
+  .store .panel h2 {
+    padding: 12px 16px 0;
+    font-size: 30px;
+  }
+  .shelves {
+    padding: 8px 16px 12px;
+  }
+  .slots {
+    grid-template-columns: repeat(auto-fill, 60px);
+    gap: 10px 8px;
+  }
+  .slot {
+    width: 60px;
+    height: 60px;
+  }
+  .slot img {
+    width: 42px;
+    height: 42px;
+  }
+  .counter {
+    gap: 8px;
+    min-height: 0;
+    padding: 10px 16px 14px;
+  }
+  .fitting {
+    margin: 4px 16px 0;
+  }
+  .model {
+    display: none;
+  }
+  .heading {
+    padding-right: 16px;
+  }
+  .store[data-stall="names"] .panel {
+    height: 58svh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store,
+  .panel,
+  .purse strong,
+  .plate,
+  .tag[data-fades="true"],
+  .plate[data-fades="true"],
+  .signs button {
+    animation: none;
+  }
+  .signs button,
+  .slot img,
+  .tag,
+  .square {
+    transition: none;
+  }
+}

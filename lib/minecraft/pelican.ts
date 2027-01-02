@@ -16,6 +16,14 @@ export interface WhitelistEntry {
   name: string;
 }
 
+/// The panel answered, and the answer was no. Anything else that goes wrong
+/// (a timeout, say) leaves open whether a command got through.
+export class PelicanError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 function config() {
   const url = process.env.PELICAN_URL?.trim().replace(/\/+$/, "");
   const key = process.env.PELICAN_API_KEY?.trim();
@@ -46,7 +54,7 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
     }
   );
   // 502 here is Pelican's way of saying the server is switched off.
-  if (!res.ok) throw new Error(`Pelican answered ${res.status} to ${path.split("?")[0]}`);
+  if (!res.ok) throw new PelicanError(`Pelican answered ${res.status} to ${path.split("?")[0]}`, res.status);
   return res;
 }
 
@@ -106,4 +114,54 @@ export async function readWhitelist(): Promise<WhitelistEntry[]> {
     uuid: normalizeUuid(entry?.uuid),
     name: String(entry?.name ?? ""),
   }));
+}
+
+// The store. These commands come from the menu mod and only work from the
+// console. Names, ids and numbers are checked here as well, so nothing else
+// can end up in the line.
+
+const safeId = (id: string, pattern: RegExp) => {
+  if (!pattern.test(id)) throw new Error("Refusing to send an invalid id");
+  return id;
+};
+const safeNumber = (value: number) => {
+  if (!Number.isSafeInteger(value) || value < 0) throw new Error("Refusing to send an invalid number");
+  return value;
+};
+
+/// Asking twice with the same `order` sells once. `at`, in seconds, is when
+/// it was placed: the game turns down one that is more than ten minutes old.
+export async function storeBuy(o: {
+  order: string;
+  uuid: string;
+  username: string;
+  item: number;
+  price: number;
+  at: number;
+}): Promise<void> {
+  const order = safeId(o.order, /^[0-9a-f]{24}$/);
+  const uuid = safeId(o.uuid, /^[0-9a-f]{32}$/);
+  await command(
+    `ttdgstore buy ${order} ${uuid} ${safeName(o.username)} ${safeNumber(o.item)} ${safeNumber(o.price)} ${safeNumber(o.at)}`
+  );
+}
+
+export async function storeWear(o: { uuid: string; kind: "title" | "plate"; item: number }): Promise<void> {
+  const uuid = safeId(o.uuid, /^[0-9a-f]{32}$/);
+  await command(`ttdgstore wear ${uuid} ${o.kind === "title" ? "title" : "plate"} ${safeNumber(o.item)}`);
+}
+
+/// Somebody's own words on their name tag. They go as hex, so no letter of
+/// them can mean anything to the console.
+export async function storeTag(o: { uuid: string; text: string; color: string; board: string }): Promise<void> {
+  const uuid = safeId(o.uuid, /^[0-9a-f]{32}$/);
+  const text = safeId(Buffer.from(o.text, "latin1").toString("hex"), /^([0-9a-f]{2}){2,16}$/);
+  const [color, board] = [o.color, o.board].map((value) => safeId(value, /^#[0-9a-f]{6}$/).slice(1));
+  await command(`ttdgstore tag ${uuid} ${text} ${color} ${board}`);
+}
+
+/// What the game last wrote down about the store.
+export async function readStoreFile(): Promise<unknown> {
+  const res = await call("/files/contents?file=ttdg-store/state.json");
+  return JSON.parse(await res.text());
 }
