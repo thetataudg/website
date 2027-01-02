@@ -11,6 +11,7 @@ import Mods from "./Mods";
 import styles from "./minecraft.module.css";
 import OreSeam from "./OreSeam";
 import Spawn from "./Spawn";
+import StoreFront from "./StoreFront";
 import { api, type ServerInfo } from "./types";
 import { texture } from "./ui";
 import { useMembership } from "./useMembership";
@@ -63,6 +64,7 @@ function Page() {
         <Spawn />
         <OreSeam layer="stone" />
         <Commands membership={membership} server={server} />
+        <StoreFront />
         {server?.map && <WorldMap url={server.map} />}
         <OreSeam layer="deep" />
         <Join server={server} address={address} membership={membership} />

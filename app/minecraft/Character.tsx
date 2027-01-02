@@ -12,7 +12,7 @@ import type { Character as Model, Move } from "./world/character";
 
 const MOVES: Move[] = ["wave", "jump", "dance"];
 
-export default function Character({ username }: { username: string | null }) {
+export default function Character({ username, plain = false }: { username: string | null; /** Somebody in plain clothes while there is no name. */ plain?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const model = useRef<Model | null>(null);
   const [state, setState] = useState<"none" | "ready" | "flat">("none");
@@ -23,15 +23,16 @@ export default function Character({ username }: { username: string | null }) {
   useEffect(() => {
     setState("none");
     const element = canvas.current;
-    if (!src || !element) return;
+    if ((!src && !plain) || !element) return;
     let cancelled = false;
     let watcher: IntersectionObserver | null = null;
-    const image = new Image();
-    image.src = src;
-    void Promise.all([import("./world/character"), image.decode()])
-      .then(([{ createCharacter }]) => {
+    const image = src ? new Image() : null;
+    if (image && src) image.src = src;
+    void Promise.all([import("./world/character"), // The plain clothes are there for a skin that can't be had, too.
+      image?.decode().then(() => image, (err) => (plain ? null : Promise.reject(err)))])
+      .then(([{ createCharacter }, skin]) => {
         if (cancelled) return;
-        const made = createCharacter(element, image, { still: reduced, onMove: () => sfx("hudBubble") });
+        const made = createCharacter(element, skin ?? null, { still: reduced, onMove: () => sfx("hudBubble") });
         model.current = made;
         watcher = new IntersectionObserver(([entry]) => made.setRunning(entry.isIntersecting));
         watcher.observe(element);
@@ -45,7 +46,7 @@ export default function Character({ username }: { username: string | null }) {
       model.current?.dispose();
       model.current = null;
     };
-  }, [src, reduced, sfx]);
+  }, [src, plain, reduced, sfx]);
 
   return (
     <div className={styles.character}>
@@ -58,7 +59,7 @@ export default function Character({ username }: { username: string | null }) {
           aria-label={username ? `${username}'s Minecraft character. Drag to turn, click an arm to raise it.` : undefined}
           data-ready={state === "ready"}
         />
-        {state === "none" ? (
+        {state === "none" ? plain ? null : (
           <div className={styles.figure}>
             <Chunks tall />
           </div>

@@ -38,7 +38,8 @@
     "check:budgets": "esbuild scripts/check-budgets-logic.ts --bundle --platform=node --format=cjs --outfile=.budgets-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node .budgets-check.cjs; rc=$?; rm -f .budgets-check.cjs; exit $rc",
     "check:terminals": "esbuild scripts/check-terminal-codes.ts --bundle --platform=node --format=cjs --outfile=.terminals-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node .terminals-check.cjs; rc=$?; rm -f .terminals-check.cjs; exit $rc",
     "check:budgets-db": "esbuild scripts/check-budgets-db.ts --bundle --platform=node --format=cjs --outfile=.budgets-db-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node -r dotenv/config .budgets-db-check.cjs dotenv_config_path=.env; rc=$?; rm -f .budgets-db-check.cjs; exit $rc",
-    "check:minecraft": "esbuild scripts/check-minecraft-db.ts --bundle --platform=node --format=cjs --outfile=.minecraft-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node -r dotenv/config .minecraft-check.cjs dotenv_config_path=.env; rc=$?; rm -f .minecraft-check.cjs; exit $rc"
+    "check:minecraft": "esbuild scripts/check-minecraft-db.ts --bundle --platform=node --format=cjs --outfile=.minecraft-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node -r dotenv/config .minecraft-check.cjs dotenv_config_path=.env; rc=$?; rm -f .minecraft-check.cjs; exit $rc",
+    "check:minecraft-store": "esbuild scripts/check-minecraft-store.ts --bundle --platform=node --format=cjs --outfile=.minecraft-store-check.cjs --tsconfig=tsconfig.json --log-level=error --external:mongoose && node -r dotenv/config .minecraft-store-check.cjs dotenv_config_path=.env; rc=$?; rm -f .minecraft-store-check.cjs; exit $rc"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.758.0",

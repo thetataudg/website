@@ -631,6 +631,73 @@
   border: 0;
 }
 
+/* The way into the store */
+.storefront {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 24px;
+  min-height: clamp(420px, 60vh, 620px);
+  padding: 130px 20px 48px;
+  border: 4px solid #000;
+  background: #2a211a url("/minecraft/textures/dark_oak_planks.png") 0 0 / 64px;
+  image-rendering: pixelated;
+  box-shadow: inset 0 0 0 999px rgb(0 0 0 / 0.45);
+}
+.storefront p {
+  font-family: var(--pixel);
+  font-size: 28px;
+  text-align: center;
+}
+.awning {
+  position: absolute;
+  inset: -4px -4px auto;
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  height: 96px;
+}
+.awning span {
+  position: relative;
+  background: #9e2b27 url("/minecraft/textures/red_wool.png") 0 0 / 64px;
+}
+.awning span:nth-child(even) {
+  background: #e9ecec url("/minecraft/textures/white_wool.png") 0 0 / 64px;
+}
+.awning span::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 26px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 82% 62%, 82% 100%, 18% 100%, 18% 62%, 0 62%);
+  transform-origin: top;
+  filter: brightness(0.82);
+  animation: flutter 2.4s ease-in-out infinite;
+  animation-delay: inherit;
+}
+@keyframes flutter {
+  50% {
+    transform: scaleY(0.72);
+  }
+}
+.wares {
+  display: flex;
+  gap: clamp(14px, 4vw, 56px);
+}
+.wares li {
+  animation: bob 3s ease-in-out infinite;
+}
+.wares img {
+  display: block;
+  width: clamp(44px, 7vw, 96px);
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
 /* Chat */
 .page .commands .heading {
   font-size: clamp(42px, 4.9vw, 72px);
@@ -1302,6 +1369,12 @@
 }
 
 @media (max-width: 899px) {
+  .awning {
+    grid-template-columns: repeat(12, 1fr);
+  }
+  .awning span:nth-child(n + 13) {
+    display: none;
+  }
   .mods {
     grid-template-columns: 1fr;
   }
